@@ -234,3 +234,5 @@ grant usage on schema public to authenticated;
 grant select, insert, update, delete on all tables in schema public to authenticated;
 grant execute on function public.create_team(text, text, text), public.join_team(text, text, text),
   public.rotate_invite_code(uuid), public.is_member(uuid), public.is_trainer(uuid) to authenticated;
+revoke execute on function public.create_team(text, text, text), public.join_team(text, text, text),
+  public.rotate_invite_code(uuid), public.is_member(uuid), public.is_trainer(uuid) from anon, public;
