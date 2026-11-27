@@ -27,7 +27,7 @@ Ins Team kommt trotzdem nur, wer den Einladungscode des Trainers hat.
 ## Erste Schritte in der App
 1. Registrieren → **Team erstellen**.
 2. Unter **Team** den Einladungscode kopieren und den Spielern schicken.
-3. **Bibliothek** → Videos hochladen (max. 50 MB pro Video, kurz filmen reicht).
+3. **Bibliothek → Startpaket**: 26 animierte Übungen und 6 fertige Programme (Warm-up, Prävention, Kraft, Speed, Regeneration, Comeback) mit einem Klick übernehmen. Eigene Videos (max. 50 MB) kannst du zusätzlich hochladen.
 4. **Programme** → Programm anlegen und Übungen hinzufügen.
 5. **Zuweisen** → Programm, Zielgruppe und Wochentage wählen.
 
@@ -43,8 +43,12 @@ npm run dev
 - Supabase: Login (E-Mail-Code), Postgres mit Zugriffsregeln (RLS), privater Video-Speicher
 - Videos werden nur über zeitlich begrenzte Links an Mitglieder des eigenen Teams ausgeliefert
 
+## Motivation
+- Team-Rangliste (erledigte Übungen der letzten 30 Tage) für Spieler und Trainer
+- Serie und Abzeichen für Spieler
+
 ## Noch nicht drin (nächste Schritte)
+- Fitness-Tests (z.B. Sprint, Sprungkraft) mit Verlauf
 - Push-Benachrichtigungen (Erinnerung vor dem Training)
 - Spieltracking (Spielminuten) und die automatische Gruppe «60+ Min am Wochenende»
-- Vorlagen-Pakete mit fertigen Übungen
 - Drag & Drop beim Sortieren (aktuell Pfeil-Knöpfe)

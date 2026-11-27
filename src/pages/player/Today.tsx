@@ -4,6 +4,7 @@ import { useMembership } from '../../lib/session';
 import type { Assignment, Completion, Group, Program, ProgramItem, Video } from '../../lib/types';
 import { addDays, fmtLongDate, isoDate, occursOn } from '../../lib/dates';
 import { Icon, Loading, Ring, Thumb, VideoPlayer } from '../../components/ui';
+import { Badges, Leaderboard } from '../../components/Leaderboard';
 
 interface ProgramFull extends Program { program_items: (ProgramItem & { videos: Video | null })[] }
 
@@ -158,6 +159,9 @@ export default function Today() {
           <span className="small muted">Trainings</span>
         </div>
       </section>
+
+      <Leaderboard teamId={m.team_id} meId={m.id} />
+      <Badges streak={streak} total={done.length} />
 
       {open && open.item.videos ? (
         <VideoPlayer video={open.item.videos} reps={open.item.reps} onClose={() => setOpen(null)}

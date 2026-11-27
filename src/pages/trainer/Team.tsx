@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase';
 import { useMembership, useSession } from '../../lib/session';
 import type { Group, Member } from '../../lib/types';
 import { Icon, Loading } from '../../components/ui';
+import { Leaderboard } from '../../components/Leaderboard';
 
 export default function TeamPage() {
   const m = useMembership();
@@ -124,7 +125,7 @@ export default function TeamPage() {
           </section>
         </div>
 
-        <aside className="col-side">
+        <aside className="col-side stack" style={{ gap: 20 }}>
           <section className="card pad stack" style={{ gap: 14 }}>
             <h2 style={{ fontSize: 17 }}>Spieler einladen</h2>
             <span className="small muted">Spieler öffnen die App, melden sich mit ihrer E-Mail an und geben diesen Code ein.</span>
@@ -132,6 +133,7 @@ export default function TeamPage() {
             <button className="btn btn-primary btn-block" onClick={copy}><Icon name="copy" size={16} />{copied ? 'Kopiert' : 'Einladung kopieren'}</button>
             <button className="btn btn-secondary" onClick={rotate}>Neuen Code erzeugen</button>
           </section>
+          <Leaderboard teamId={m.team_id} limit={10} title="Fleissigste Spieler" />
         </aside>
       </div>
     </>

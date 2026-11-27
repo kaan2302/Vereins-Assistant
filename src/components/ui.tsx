@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
 import { categoryVars, fmtDuration, type Video } from '../lib/types';
+import { isLibVideo, libFileUrl, posterUrl } from '../lib/library';
 
 type IconName = 'search' | 'play' | 'plus' | 'minus' | 'check' | 'up' | 'down' | 'close' | 'upload'
   | 'today' | 'library' | 'list' | 'send' | 'people' | 'user' | 'sun' | 'moon' | 'copy' | 'trash' | 'chev';
@@ -54,13 +55,15 @@ export function Dialog({ title, onClose, children, wide }: { title: string; onCl
   );
 }
 
-export function Thumb({ video, small }: { video: Pick<Video, 'category' | 'duration_sec'>; small?: boolean }) {
+export function Thumb({ video, small }: { video: Pick<Video, 'category' | 'duration_sec'> & { storage_path?: string }; small?: boolean }) {
   const v = categoryVars(video.category);
+  const poster = video.storage_path ? posterUrl(video.storage_path) : null;
+  const bg = poster ? { backgroundImage: `url(${poster})`, backgroundSize: 'cover', backgroundPosition: 'center', color: v.color } : { background: v.background, color: v.color };
   if (small) {
-    return <div className="mini-thumb" style={{ background: v.background, color: v.color }}><Icon name="play" size={12} /></div>;
+    return <div className="mini-thumb" style={bg}>{poster ? null : <Icon name="play" size={12} />}</div>;
   }
   return (
-    <div className="thumb" style={{ background: v.background, color: v.color }}>
+    <div className="thumb" style={bg}>
       <div className="play" style={{ color: '#fff' }}><Icon name="play" size={18} /></div>
       <span className="dur">{fmtDuration(video.duration_sec)}</span>
     </div>
@@ -72,6 +75,7 @@ export function VideoPlayer({ video, reps, onClose, footer }: { video: Video; re
   const [url, setUrl] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
+    if (isLibVideo(video.storage_path)) { setUrl(libFileUrl(video.storage_path)); return; }
     supabase.storage.from('videos').createSignedUrl(video.storage_path, 60 * 60).then(({ data, error }) => {
       if (error) setErr('Video konnte nicht geladen werden.');
       else setUrl(data.signedUrl);
@@ -80,7 +84,7 @@ export function VideoPlayer({ video, reps, onClose, footer }: { video: Video; re
   const cat = categoryVars(video.category);
   return (
     <Dialog title={video.title} onClose={onClose} wide>
-      {url ? <video src={url} controls autoPlay playsInline /> : <div className="thumb" style={{ height: 260, ...cat }}>{err ?? 'Lädt …'}</div>}
+      {url ? <video src={url} controls autoPlay playsInline loop={isLibVideo(video.storage_path)} muted={isLibVideo(video.storage_path)} /> : <div className="thumb" style={{ height: 260, ...cat }}>{err ?? 'Lädt …'}</div>}
       <div className="row wrap" style={{ gap: 8 }}>
         <span className="pill" style={cat}>{video.category}</span>
         <span className="pill">{video.material}</span>

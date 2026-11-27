@@ -3,6 +3,8 @@ import { supabase, errorText } from '../../lib/supabase';
 import { useMembership } from '../../lib/session';
 import { CATEGORIES, INTENSITIES, MATERIALS, categoryVars, type Video } from '../../lib/types';
 import { Dialog, Icon, Loading, Thumb, VideoPlayer } from '../../components/ui';
+import { isLibVideo } from '../../lib/library';
+import StarterPack from './StarterPack';
 
 const MAX_BYTES = 50 * 1024 * 1024;
 
@@ -79,6 +81,7 @@ export default function Library() {
   const [q, setQ] = useState('');
   const [upload, setUpload] = useState(false);
   const [open, setOpen] = useState<Video | null>(null);
+  const [tab, setTab] = useState<'mine' | 'starter'>('mine');
 
   const load = useCallback(async () => {
     const { data } = await supabase.from('videos').select('*').eq('team_id', m.team_id).order('created_at', { ascending: false });
@@ -92,7 +95,7 @@ export default function Library() {
   async function remove(v: Video) {
     if (!window.confirm(`«${v.title}» löschen? Es verschwindet auch aus allen Programmen.`)) return;
     await supabase.from('videos').delete().eq('id', v.id);
-    await supabase.storage.from('videos').remove([v.storage_path]);
+    if (!isLibVideo(v.storage_path)) await supabase.storage.from('videos').remove([v.storage_path]);
     setOpen(null); load();
   }
 
@@ -111,13 +114,19 @@ export default function Library() {
         </div>
       </header>
 
+      <div className="seg full" role="group" aria-label="Ansicht" style={{ maxWidth: 420 }}>
+        <button aria-pressed={tab === 'mine'} onClick={() => setTab('mine')}>Meine Übungen</button>
+        <button aria-pressed={tab === 'starter'} onClick={() => setTab('starter')}>Startpaket</button>
+      </div>
+
+      {tab === 'starter' ? <StarterPack teamId={m.team_id} existingPaths={(videos ?? []).map((v) => v.storage_path)} onChanged={load} /> : <>
       <div className="seg" role="group" aria-label="Kategorie" style={{ alignSelf: 'flex-start' }}>
         {['Alle', ...CATEGORIES].map((c) => <button key={c} aria-pressed={cat === c} onClick={() => setCat(c)}>{c}</button>)}
       </div>
 
       {!videos ? <Loading /> : shown.length === 0 ? (
         <div className="card empty">
-          {videos.length === 0 ? 'Noch keine Videos. Filme eine Übung mit dem Handy und lade sie hoch.' : 'Keine Übung passt zum Filter.'}
+          {videos.length === 0 ? <>Noch keine Übungen. Übernimm fertige Programme aus dem <button className="btn btn-secondary" style={{ height: 32, padding: '0 12px', margin: '0 4px' }} onClick={() => setTab('starter')}>Startpaket</button> oder lade eigene Videos hoch.</> : 'Keine Übung passt zum Filter.'}
         </div>
       ) : (
         <div className="grid-videos">
@@ -133,6 +142,7 @@ export default function Library() {
           ))}
         </div>
       )}
+      </>}
 
       {upload ? <UploadDialog teamId={m.team_id} onClose={() => setUpload(false)} onDone={() => { setUpload(false); load(); }} /> : null}
       {open ? <VideoPlayer video={open} onClose={() => setOpen(null)}
