@@ -3,7 +3,7 @@ import { isConfigured } from './lib/supabase';
 import { useSession, useTheme } from './lib/session';
 import { PlayerLayout, TrainerLayout } from './components/Layout';
 import { Loading } from './components/ui';
-import Login from './pages/Login';
+import Login, { SetPassword } from './pages/Login';
 import Onboarding from './pages/Onboarding';
 import Library from './pages/trainer/Library';
 import Programs from './pages/trainer/Programs';
@@ -15,7 +15,7 @@ import Profile from './pages/player/Profile';
 
 export default function App() {
   const [theme, toggleTheme] = useTheme();
-  const { session, loading, current } = useSession();
+  const { session, loading, current, recovery, finishRecovery } = useSession();
 
   if (!isConfigured) {
     return (
@@ -27,6 +27,7 @@ export default function App() {
   }
   if (loading) return <div className="center-page"><Loading /></div>;
   if (!session) return <Login />;
+  if (recovery) return <SetPassword onDone={finishRecovery} />;
   if (!current) return <Onboarding />;
 
   if (current.role === 'trainer') {

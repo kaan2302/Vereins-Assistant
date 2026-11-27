@@ -8,6 +8,8 @@ interface Ctx {
   loading: boolean;
   memberships: Membership[];
   current: Membership | null;
+  recovery: boolean;
+  finishRecovery: () => void;
   selectTeam: (teamId: string) => void;
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -28,6 +30,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [memberships, setMemberships] = useState<Membership[]>([]);
   const [teamId, setTeamId] = useState<string | null>(readKey());
+  const [recovery, setRecovery] = useState(false);
 
   const load = useCallback(async (s: Session | null) => {
     if (!s) { setMemberships([]); setLoading(false); return; }
@@ -42,14 +45,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); load(data.session); });
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => { setSession(s); load(s); });
+    const { data: sub } = supabase.auth.onAuthStateChange((e, s) => {
+      if (e === 'PASSWORD_RECOVERY') setRecovery(true);
+      setSession(s); load(s);
+    });
     return () => sub.subscription.unsubscribe();
   }, [load]);
 
   const current = memberships.find((m) => m.team_id === teamId) ?? memberships[0] ?? null;
 
   const value: Ctx = {
-    session, loading, memberships, current,
+    session, loading, memberships, current, recovery,
+    finishRecovery: () => setRecovery(false),
     selectTeam: (id) => { setTeamId(id); writeKey(id); },
     refresh: () => load(session),
     signOut: async () => { await supabase.auth.signOut(); setMemberships([]); }

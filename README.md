@@ -11,18 +11,13 @@ Die App lässt sich auf dem Handy wie eine normale App auf den Homescreen legen 
 2. Den ganzen Inhalt von [`supabase/schema.sql`](supabase/schema.sql) einfügen und auf **Run** klicken.
    Das legt alle Tabellen, Zugriffsregeln und den Video-Speicher an.
 
-### 2. Login per Code einstellen (Supabase)
-1. **Authentication → Sign In / Providers → Email**: aktiviert lassen. «Confirm email» darf an bleiben.
-2. **Authentication → Emails → Templates → Magic Link**: In den Text die Zeile
-   `Dein Code: {{ .Token }}` einfügen und speichern.
-   So bekommen Spieler einen 6-stelligen Code. Das ist wichtig, weil der Link in der E-Mail
-   auf dem iPhone im Browser statt in der installierten App aufgeht.
-3. **Authentication → URL Configuration**: Bei **Site URL** die Vercel-Adresse eintragen
-   (z.B. `https://vereins-assistant.vercel.app`).
+### 2. Login einstellen (Supabase)
+Die App nutzt E-Mail + Passwort. Damit beim Registrieren keine E-Mail nötig ist:
+1. **Authentication → Sign In / Providers → Email**: «Confirm email» ausschalten und speichern.
+2. **Authentication → URL Configuration**: Bei **Site URL** die Vercel-Adresse eintragen und unter
+   **Redirect URLs** dieselbe Adresse mit `/**` am Ende hinzufügen (wird für «Passwort vergessen» gebraucht).
 
-> Supabase verschickt in der Gratis-Stufe nur wenige Login-E-Mails pro Stunde. Für ein ganzes Team
-> lohnt sich später ein eigener E-Mail-Versand (SMTP, z.B. Resend oder Brevo) unter
-> **Authentication → Emails → SMTP Settings**.
+Ins Team kommt trotzdem nur, wer den Einladungscode des Trainers hat.
 
 ### 3. Online stellen (Vercel)
 1. Auf vercel.com **Add New → Project** → dieses GitHub-Repo importieren.
@@ -30,7 +25,7 @@ Die App lässt sich auf dem Handy wie eine normale App auf den Homescreen legen 
    Die öffentliche Supabase-Adresse und der Publishable-Key stehen in `.env.production`.
 
 ## Erste Schritte in der App
-1. Als Trainer anmelden → **Team erstellen**.
+1. Registrieren → **Team erstellen**.
 2. Unter **Team** den Einladungscode kopieren und den Spielern schicken.
 3. **Bibliothek** → Videos hochladen (max. 50 MB pro Video, kurz filmen reicht).
 4. **Programme** → Programm anlegen und Übungen hinzufügen.
