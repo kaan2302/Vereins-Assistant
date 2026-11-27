@@ -225,3 +225,12 @@ create policy videos_storage_insert on storage.objects for insert
 drop policy if exists videos_storage_delete on storage.objects;
 create policy videos_storage_delete on storage.objects for delete
   using (bucket_id = 'videos' and public.is_trainer(((storage.foldername(name))[1])::uuid));
+
+-- ───────────────────────── Rechte für eingeloggte Nutzer ─────────────────────────
+-- Neuere Supabase-Projekte vergeben keine Tabellenrechte mehr automatisch.
+-- Die RLS-Regeln oben bestimmen trotzdem, wer welche Zeilen sieht.
+
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant execute on function public.create_team(text, text, text), public.join_team(text, text, text),
+  public.rotate_invite_code(uuid), public.is_member(uuid), public.is_trainer(uuid) to authenticated;
