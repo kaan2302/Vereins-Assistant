@@ -1,7 +1,7 @@
 -- Vereins-Assistant – Datenbank-Schema
 -- Einmal komplett im Supabase SQL Editor ausführen (Project → SQL Editor → New query → Run).
 
-create extension if not exists pgcrypto;
+-- Kann gefahrlos mehrmals ausgeführt werden.
 
 -- ───────────────────────── Tabellen ─────────────────────────
 
@@ -9,7 +9,7 @@ create table if not exists public.teams (
   id          uuid primary key default gen_random_uuid(),
   club_name   text not null,
   team_name   text not null,
-  invite_code text not null unique default upper(substr(encode(gen_random_bytes(4), 'hex'), 1, 6)),
+  invite_code text not null unique default upper(substr(md5(random()::text || clock_timestamp()::text), 1, 6)),
   created_by  uuid not null default auth.uid() references auth.users(id) on delete cascade,
   created_at  timestamptz not null default now()
 );
@@ -140,7 +140,7 @@ language plpgsql security definer set search_path = public as $$
 declare c text;
 begin
   if not is_trainer(p_team) then raise exception 'not allowed'; end if;
-  c := upper(substr(encode(gen_random_bytes(4), 'hex'), 1, 6));
+  c := upper(substr(md5(random()::text || clock_timestamp()::text), 1, 6));
   update teams set invite_code = c where id = p_team;
   return c;
 end $$;
@@ -158,41 +158,55 @@ alter table public.assignments   enable row level security;
 alter table public.completions   enable row level security;
 
 create policy teams_read   on public.teams for select using (is_member(id));
+drop policy if exists teams_update on public.teams;
 create policy teams_update on public.teams for update using (is_trainer(id));
 
 create policy members_read   on public.members for select using (is_member(team_id));
+drop policy if exists members_update on public.members;
 create policy members_update on public.members for update using (is_trainer(team_id) or user_id = auth.uid());
+drop policy if exists members_delete on public.members;
 create policy members_delete on public.members for delete using (is_trainer(team_id) or user_id = auth.uid());
 
 create policy videos_read  on public.videos for select using (is_member(team_id));
+drop policy if exists videos_write on public.videos;
 create policy videos_write on public.videos for all using (is_trainer(team_id)) with check (is_trainer(team_id));
 
 create policy programs_read  on public.programs for select using (is_member(team_id));
+drop policy if exists programs_write on public.programs;
 create policy programs_write on public.programs for all using (is_trainer(team_id)) with check (is_trainer(team_id));
 
+drop policy if exists items_read on public.program_items;
 create policy items_read on public.program_items for select
   using (exists (select 1 from programs p where p.id = program_id and is_member(p.team_id)));
+drop policy if exists items_write on public.program_items;
 create policy items_write on public.program_items for all
   using (exists (select 1 from programs p where p.id = program_id and is_trainer(p.team_id)))
   with check (exists (select 1 from programs p where p.id = program_id and is_trainer(p.team_id)));
 
 create policy groups_read  on public.groups for select using (is_member(team_id));
+drop policy if exists groups_write on public.groups;
 create policy groups_write on public.groups for all using (is_trainer(team_id)) with check (is_trainer(team_id));
 
+drop policy if exists gm_read on public.group_members;
 create policy gm_read on public.group_members for select
   using (exists (select 1 from groups g where g.id = group_id and is_member(g.team_id)));
+drop policy if exists gm_write on public.group_members;
 create policy gm_write on public.group_members for all
   using (exists (select 1 from groups g where g.id = group_id and is_trainer(g.team_id)))
   with check (exists (select 1 from groups g where g.id = group_id and is_trainer(g.team_id)));
 
 create policy assignments_read  on public.assignments for select using (is_member(team_id));
+drop policy if exists assignments_write on public.assignments;
 create policy assignments_write on public.assignments for all using (is_trainer(team_id)) with check (is_trainer(team_id));
 
+drop policy if exists completions_read on public.completions;
 create policy completions_read on public.completions for select
   using (exists (select 1 from assignments a where a.id = assignment_id and is_member(a.team_id)));
+drop policy if exists completions_insert on public.completions;
 create policy completions_insert on public.completions for insert
   with check (exists (select 1 from members m join assignments a on a.team_id = m.team_id
                       where m.id = member_id and m.user_id = auth.uid() and a.id = assignment_id));
+drop policy if exists completions_delete on public.completions;
 create policy completions_delete on public.completions for delete
   using (exists (select 1 from members m where m.id = member_id and m.user_id = auth.uid()));
 
@@ -202,9 +216,12 @@ insert into storage.buckets (id, name, public, file_size_limit)
 values ('videos', 'videos', false, 52428800)
 on conflict (id) do nothing;
 
+drop policy if exists videos_storage_read on storage.objects;
 create policy videos_storage_read on storage.objects for select
   using (bucket_id = 'videos' and public.is_member(((storage.foldername(name))[1])::uuid));
+drop policy if exists videos_storage_insert on storage.objects;
 create policy videos_storage_insert on storage.objects for insert
   with check (bucket_id = 'videos' and public.is_trainer(((storage.foldername(name))[1])::uuid));
+drop policy if exists videos_storage_delete on storage.objects;
 create policy videos_storage_delete on storage.objects for delete
   using (bucket_id = 'videos' and public.is_trainer(((storage.foldername(name))[1])::uuid));
