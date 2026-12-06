@@ -109,7 +109,7 @@ export default function ProgramEditor() {
                     <div className="meta">{it.videos.category} · {fmtDuration(it.videos.duration_sec)}</div>
                   </div>
                   <input className="input" style={{ width: 150, height: 36, textAlign: 'right', fontSize: 14 }} aria-label="Wiederholungen oder Zeit"
-                    defaultValue={it.reps} placeholder="z.B. 3 × 10" onBlur={(e) => setReps(it, e.target.value)} />
+                    defaultValue={it.reps} placeholder={it.videos.reps || 'z.B. 3 × 10'} onBlur={(e) => setReps(it, e.target.value)} />
                   <button className="icon-btn" aria-label="Übung entfernen" onClick={() => remove(it)}><Icon name="minus" size={22} /></button>
                 </li>
               ) : null)}
@@ -129,7 +129,7 @@ export default function ProgramEditor() {
                   <span style={{ width: 10, height: 10, borderRadius: 999, background: categoryVars(v.category).color, flexShrink: 0 }} />
                   <div className="grow">
                     <div style={{ fontSize: 14, fontWeight: 500 }}>{v.title}</div>
-                    <div className="meta" style={{ fontSize: 12 }}>{v.category} · {fmtDuration(v.duration_sec)}</div>
+                    <div className="meta" style={{ fontSize: 12 }}>{v.reps || v.category} · {fmtDuration(v.duration_sec)}</div>
                   </div>
                   <button className="icon-btn ink" aria-label={`${v.title} hinzufügen`} onClick={() => add(v)}><Icon name="plus" size={22} /></button>
                 </div>

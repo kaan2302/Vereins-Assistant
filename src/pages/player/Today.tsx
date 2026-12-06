@@ -131,7 +131,7 @@ export default function Today() {
                     <button className="grow" onClick={() => setOpen({ a, item: it })}
                       style={{ border: 0, background: 'transparent', textAlign: 'left', padding: '8px 0', minHeight: 44 }}>
                       <div style={{ fontWeight: 500, color: on ? 'var(--faint)' : 'var(--text)' }}>{it.videos!.title}</div>
-                      <div className="small muted">{it.reps || it.videos!.category}</div>
+                      <div className="small muted">{it.reps || it.videos!.reps || it.videos!.category}</div>
                     </button>
                     <button style={{ border: 0, background: 'transparent', padding: 0 }} aria-label={`${it.videos!.title} abspielen`} onClick={() => setOpen({ a, item: it })}>
                       <Thumb video={it.videos!} small />
@@ -164,7 +164,7 @@ export default function Today() {
       <Badges streak={streak} total={done.length} />
 
       {open && open.item.videos ? (
-        <VideoPlayer video={open.item.videos} reps={open.item.reps} onClose={() => setOpen(null)}
+        <VideoPlayer video={open.item.videos} reps={open.item.reps || open.item.videos.reps} onClose={() => setOpen(null)}
           footer={(() => {
             const on = isDone(open.a, open.item.id);
             return <button className={`btn btn-block ${on ? 'btn-secondary' : 'btn-primary'}`}

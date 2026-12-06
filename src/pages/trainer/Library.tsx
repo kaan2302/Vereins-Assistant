@@ -21,7 +21,7 @@ function readDuration(file: File): Promise<number | null> {
 
 function UploadDialog({ teamId, onClose, onDone }: { teamId: string; onClose: () => void; onDone: () => void }) {
   const [file, setFile] = useState<File | null>(null);
-  const [f, setF] = useState({ title: '', category: 'Aktivierung', material: 'Ohne Material', intensity: 'Mittel', coaching: '' });
+  const [f, setF] = useState({ title: '', reps: '', category: 'Aktivierung', material: 'Ohne Material', intensity: 'Mittel', coaching: '' });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -36,7 +36,7 @@ function UploadDialog({ teamId, onClose, onDone }: { teamId: string; onClose: ()
     const up = await supabase.storage.from('videos').upload(path, file, { contentType: file.type || 'video/mp4' });
     if (up.error) { setBusy(false); setErr(errorText(up.error)); return; }
     const { error } = await supabase.from('videos').insert({
-      team_id: teamId, title: f.title.trim(), category: f.category, material: f.material, intensity: f.intensity,
+      team_id: teamId, title: f.title.trim(), reps: f.reps.trim(), category: f.category, material: f.material, intensity: f.intensity,
       coaching_points: f.coaching.trim() || null, duration_sec: duration, storage_path: path
     });
     setBusy(false);
@@ -53,6 +53,8 @@ function UploadDialog({ teamId, onClose, onDone }: { teamId: string; onClose: ()
         </label>
         <label className="field"><span>Titel</span>
           <input className="input" required value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="z.B. Nordic Hamstrings" /></label>
+        <label className="field"><span>Frequenz</span>
+          <input className="input" value={f.reps} onChange={(e) => setF({ ...f, reps: e.target.value })} placeholder="z.B. 3 × 10 oder 2 × 30 Sek." /></label>
         <div className="row wrap">
           <label className="field grow"><span>Kategorie</span>
             <select className="select" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
@@ -74,6 +76,52 @@ function UploadDialog({ teamId, onClose, onDone }: { teamId: string; onClose: ()
   );
 }
 
+function EditDialog({ video, onClose, onDone }: { video: Video; onClose: () => void; onDone: () => void }) {
+  const [f, setF] = useState({
+    title: video.title, reps: video.reps ?? '', category: video.category as string, material: video.material,
+    intensity: video.intensity, coaching: video.coaching_points ?? ''
+  });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true); setErr(null);
+    const { error } = await supabase.from('videos').update({
+      title: f.title.trim(), reps: f.reps.trim(), category: f.category, material: f.material, intensity: f.intensity,
+      coaching_points: f.coaching.trim() || null
+    }).eq('id', video.id);
+    setBusy(false);
+    if (error) setErr(errorText(error)); else onDone();
+  }
+
+  return (
+    <Dialog title="Übung bearbeiten" onClose={onClose}>
+      <form className="stack" onSubmit={submit}>
+        <label className="field"><span>Titel</span>
+          <input className="input" required value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
+        <label className="field"><span>Frequenz</span>
+          <input className="input" value={f.reps} onChange={(e) => setF({ ...f, reps: e.target.value })} placeholder="z.B. 3 × 10 oder 2 × 30 Sek." /></label>
+        <div className="row wrap">
+          <label className="field grow"><span>Kategorie</span>
+            <select className="select" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
+              {CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></label>
+          <label className="field grow"><span>Material</span>
+            <select className="select" value={f.material} onChange={(e) => setF({ ...f, material: e.target.value })}>
+              {MATERIALS.map((c) => <option key={c}>{c}</option>)}</select></label>
+          <label className="field grow"><span>Intensität</span>
+            <select className="select" value={f.intensity} onChange={(e) => setF({ ...f, intensity: e.target.value })}>
+              {INTENSITIES.map((c) => <option key={c}>{c}</option>)}</select></label>
+        </div>
+        <label className="field"><span>Coaching-Punkte (optional)</span>
+          <textarea className="textarea" value={f.coaching} onChange={(e) => setF({ ...f, coaching: e.target.value })} /></label>
+        {err ? <div className="notice error" role="alert">{err}</div> : null}
+        <button className="btn btn-primary btn-block" disabled={busy}>{busy ? 'Speichere …' : 'Speichern'}</button>
+      </form>
+    </Dialog>
+  );
+}
+
 export default function Library() {
   const m = useMembership();
   const [videos, setVideos] = useState<Video[] | null>(null);
@@ -81,6 +129,7 @@ export default function Library() {
   const [q, setQ] = useState('');
   const [upload, setUpload] = useState(false);
   const [open, setOpen] = useState<Video | null>(null);
+  const [editing, setEditing] = useState<Video | null>(null);
   const [tab, setTab] = useState<'mine' | 'starter'>('mine');
 
   const load = useCallback(async () => {
@@ -136,7 +185,7 @@ export default function Library() {
               <div className="stack" style={{ gap: 2, padding: '0 2px' }}>
                 <span className="small" style={{ fontWeight: 600, color: categoryVars(v.category).color }}>{v.category}</span>
                 <span style={{ fontWeight: 600 }}>{v.title}</span>
-                <span className="small muted">{v.material} · {v.intensity}</span>
+                <span className="small muted">{v.reps ? `${v.reps} · ` : ''}{v.material}</span>
               </div>
             </button>
           ))}
@@ -145,8 +194,12 @@ export default function Library() {
       </>}
 
       {upload ? <UploadDialog teamId={m.team_id} onClose={() => setUpload(false)} onDone={() => { setUpload(false); load(); }} /> : null}
-      {open ? <VideoPlayer video={open} onClose={() => setOpen(null)}
-        footer={<button className="btn btn-danger" onClick={() => remove(open)}><Icon name="trash" size={16} />Video löschen</button>} /> : null}
+      {open ? <VideoPlayer video={open} reps={open.reps} onClose={() => setOpen(null)}
+        footer={<div className="row wrap">
+          <button className="btn btn-primary grow" onClick={() => { setEditing(open); setOpen(null); }}>Bearbeiten</button>
+          <button className="btn btn-danger" onClick={() => remove(open)}><Icon name="trash" size={16} />Löschen</button>
+        </div>} /> : null}
+      {editing ? <EditDialog video={editing} onClose={() => setEditing(null)} onDone={() => { setEditing(null); load(); }} /> : null}
     </>
   );
 }

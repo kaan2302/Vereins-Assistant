@@ -12,6 +12,7 @@ export interface Membership extends Member { teams: Team }
 export interface Video {
   id: string; team_id: string; title: string; category: Category; duration_sec: number | null;
   material: string; intensity: string; coaching_points: string | null; storage_path: string; created_at: string;
+  reps?: string;
 }
 export interface Program { id: string; team_id: string; name: string; created_at: string }
 export interface ProgramItem { id: string; program_id: string; video_id: string; position: number; reps: string; videos?: Video }
