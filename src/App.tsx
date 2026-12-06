@@ -9,7 +9,6 @@ import SharedProgram from './pages/SharedProgram';
 import Library from './pages/trainer/Library';
 import Programs from './pages/trainer/Programs';
 import ProgramEditor from './pages/trainer/ProgramEditor';
-import TeamPage from './pages/trainer/Team';
 import Today from './pages/player/Today';
 import Profile from './pages/player/Profile';
 
@@ -41,7 +40,6 @@ export default function App() {
           <Route path="/bibliothek" element={<Library />} />
           <Route path="/programme" element={<Programs />} />
           <Route path="/programme/:id" element={<ProgramEditor />} />
-          <Route path="/team" element={<TeamPage />} />
           <Route path="*" element={<Navigate to="/bibliothek" replace />} />
         </Route>
       </Routes>

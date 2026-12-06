@@ -11,8 +11,7 @@ export function TrainerLayout({ theme, toggleTheme }: { theme: string; toggleThe
   const { signOut } = useSession();
   const links = [
     { to: '/bibliothek', label: 'Bibliothek', icon: 'library' as const },
-    { to: '/programme', label: 'Programme', icon: 'list' as const },
-    { to: '/team', label: 'Team', icon: 'people' as const }
+    { to: '/programme', label: 'Programme', icon: 'list' as const }
   ];
   return (
     <div className="shell">
