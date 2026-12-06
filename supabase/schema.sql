@@ -236,3 +236,8 @@ grant execute on function public.create_team(text, text, text), public.join_team
   public.rotate_invite_code(uuid), public.is_member(uuid), public.is_trainer(uuid) to authenticated;
 revoke execute on function public.create_team(text, text, text), public.join_team(text, text, text),
   public.rotate_invite_code(uuid), public.is_member(uuid), public.is_trainer(uuid) from anon, public;
+
+-- ───────────────────────── Teilen-Links (ohne Login) ─────────────────────────
+-- Siehe Migration «public_program_links»: programs.share_token, program_share_token(uuid),
+-- public_program(text) für anon, is_shared_video(text) + Storage-Policy videos_storage_shared_read.
+alter table public.programs add column if not exists share_token text unique;
