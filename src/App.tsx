@@ -1,10 +1,11 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { isConfigured } from './lib/supabase';
 import { useSession, useTheme } from './lib/session';
 import { PlayerLayout, TrainerLayout } from './components/Layout';
 import { Loading } from './components/ui';
 import Login, { SetPassword } from './pages/Login';
 import Onboarding from './pages/Onboarding';
+import SharedProgram from './pages/SharedProgram';
 import Library from './pages/trainer/Library';
 import Programs from './pages/trainer/Programs';
 import ProgramEditor from './pages/trainer/ProgramEditor';
@@ -16,6 +17,7 @@ import Profile from './pages/player/Profile';
 export default function App() {
   const [theme, toggleTheme] = useTheme();
   const { session, loading, current, recovery, finishRecovery } = useSession();
+  const { pathname } = useLocation();
 
   if (!isConfigured) {
     return (
@@ -24,6 +26,9 @@ export default function App() {
         <p className="sub">Die Umgebungsvariablen <code>VITE_SUPABASE_URL</code> und <code>VITE_SUPABASE_ANON_KEY</code> fehlen. Siehe README.</p>
       </div></div>
     );
+  }
+  if (pathname.startsWith('/w/')) {
+    return <Routes><Route path="/w/:token" element={<SharedProgram />} /></Routes>;
   }
   if (loading) return <div className="center-page"><Loading /></div>;
   if (!session) return <Login />;

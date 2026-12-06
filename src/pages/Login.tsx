@@ -43,18 +43,6 @@ export default function Login() {
     setBusy(false);
   }
 
-  async function guest() {
-    setBusy(true); setErr(null); setInfo(null);
-    const { error } = await supabase.auth.signInAnonymously();
-    if (error) {
-      const msg = error.message ?? '';
-      setErr(msg.includes('Anonymous sign-ins are disabled')
-        ? 'Der Zugang ohne Login ist in Supabase noch nicht aktiviert.'
-        : authError(error));
-    }
-    setBusy(false);
-  }
-
   const switchTo = (m: Mode) => { setMode(m); setErr(null); setInfo(null); };
 
   return (
@@ -91,12 +79,6 @@ export default function Login() {
             {busy ? 'Einen Moment …' : mode === 'login' ? 'Anmelden' : mode === 'register' ? 'Konto erstellen' : 'Link zum Zurücksetzen senden'}
           </button>
         </form>
-
-        {mode !== 'reset' ? (
-          <button type="button" className="btn btn-secondary btn-block" disabled={busy} onClick={guest}>
-            Ohne Login weiter
-          </button>
-        ) : null}
 
         {err ? <div className="notice error" role="alert">{err}</div> : null}
         {info ? <div className="notice" role="status">{info}</div> : null}

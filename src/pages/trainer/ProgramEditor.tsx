@@ -15,6 +15,7 @@ export default function ProgramEditor() {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<Video | null>(null);
   const [saved, setSaved] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const load = useCallback(async () => {
     const [p, it, v] = await Promise.all([
@@ -60,6 +61,18 @@ export default function ProgramEditor() {
     setItems(renum);
     await Promise.all(renum.map((x) => supabase.from('program_items').update({ position: x.position }).eq('id', x.id)));
   }
+  async function share() {
+    if (!program) return;
+    const { data, error } = await supabase.rpc('program_share_token', { p_program: program.id });
+    if (error || !data) { window.alert('Link konnte nicht erstellt werden.'); return; }
+    const link = `${window.location.origin}/w/${data}`;
+    try {
+      if (navigator.share) await navigator.share({ title: program.name, text: `${program.name} – hier ist das Warm-up:`, url: link });
+      else { await navigator.clipboard.writeText(link); setCopied(true); window.setTimeout(() => setCopied(false), 2000); }
+    } catch (e) {
+      if ((e as Error)?.name !== 'AbortError') window.prompt('Link kopieren:', link);
+    }
+  }
   async function del() {
     if (!program || !window.confirm(`Programm «${program.name}» löschen? Zuweisungen dazu werden auch gelöscht.`)) return;
     await supabase.from('programs').delete().eq('id', program.id);
@@ -81,6 +94,7 @@ export default function ProgramEditor() {
         </div>
         <div className="row wrap">
           <button className="btn btn-danger" onClick={del}>Löschen</button>
+          <button className="btn btn-secondary" onClick={share}>{copied ? 'Link kopiert ✓' : 'Link teilen'}</button>
           <Link className="btn btn-primary" to={`/zuweisen?program=${program.id}`}>Zuweisen</Link>
         </div>
       </header>
