@@ -4,6 +4,7 @@ import { supabase, errorText } from '../../lib/supabase';
 import { useMembership } from '../../lib/session';
 import { fmtMinutes, type Program } from '../../lib/types';
 import { Icon, Loading } from '../../components/ui';
+import { shareProgram } from '../../lib/share';
 
 interface Row extends Program { program_items: { videos: { duration_sec: number | null } | null }[] }
 
@@ -13,6 +14,11 @@ export default function Programs() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [name, setName] = useState('');
   const [err, setErr] = useState<string | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+
+  async function share(p: Program) {
+    if (await shareProgram(p.id, p.name) === 'copied') { setCopied(p.id); window.setTimeout(() => setCopied(null), 2000); }
+  }
 
   useEffect(() => {
     supabase.from('programs').select('*, program_items(videos(duration_sec))').eq('team_id', m.team_id)
@@ -32,7 +38,7 @@ export default function Programs() {
       <header className="page-head">
         <div className="stack" style={{ gap: 6 }}>
           <h1 className="page-title">Programme</h1>
-          <span className="sub">Stelle Übungen zu Einwärm- und Athletikprogrammen zusammen.</span>
+          <span className="sub">Stelle Warm-ups zusammen und schick den Link an dein Team.</span>
         </div>
       </header>
 
@@ -50,13 +56,18 @@ export default function Programs() {
           {rows.map((p) => {
             const secs = p.program_items.reduce((s, i) => s + (i.videos?.duration_sec ?? 0), 0);
             return (
-              <Link key={p.id} to={`/programme/${p.id}`} className="list-row" style={{ color: 'var(--text)' }}>
-                <div className="grow">
-                  <div className="title">{p.name}</div>
-                  <div className="meta">{p.program_items.length} Übungen{secs ? ` · ${fmtMinutes(secs)}` : ''}</div>
-                </div>
-                <span style={{ color: 'var(--faint)' }}><Icon name="chev" size={18} /></span>
-              </Link>
+              <div key={p.id} className="list-row" style={{ color: 'var(--text)' }}>
+                <Link to={`/programme/${p.id}`} className="grow row" style={{ color: 'var(--text)', gap: 12 }}>
+                  <div className="grow">
+                    <div className="title">{p.name}</div>
+                    <div className="meta">{p.program_items.length} Übungen{secs ? ` · ${fmtMinutes(secs)}` : ''}</div>
+                  </div>
+                  <span style={{ color: 'var(--faint)' }}><Icon name="chev" size={18} /></span>
+                </Link>
+                <button className="btn btn-secondary" style={{ height: 36, fontSize: 14 }} onClick={() => share(p)}>
+                  {copied === p.id ? 'Kopiert ✓' : 'Link'}
+                </button>
+              </div>
             );
           })}
         </div>

@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { useMembership } from '../../lib/session';
 import { categoryVars, fmtDuration, fmtMinutes, type Program, type ProgramItem, type Video } from '../../lib/types';
 import { Icon, Loading, Thumb, VideoPlayer } from '../../components/ui';
+import { shareProgram } from '../../lib/share';
 
 export default function ProgramEditor() {
   const { id } = useParams();
@@ -63,15 +64,7 @@ export default function ProgramEditor() {
   }
   async function share() {
     if (!program) return;
-    const { data, error } = await supabase.rpc('program_share_token', { p_program: program.id });
-    if (error || !data) { window.alert('Link konnte nicht erstellt werden.'); return; }
-    const link = `${window.location.origin}/w/${data}`;
-    try {
-      if (navigator.share) await navigator.share({ title: program.name, text: `${program.name} – hier ist das Warm-up:`, url: link });
-      else { await navigator.clipboard.writeText(link); setCopied(true); window.setTimeout(() => setCopied(false), 2000); }
-    } catch (e) {
-      if ((e as Error)?.name !== 'AbortError') window.prompt('Link kopieren:', link);
-    }
+    if (await shareProgram(program.id, program.name) === 'copied') { setCopied(true); window.setTimeout(() => setCopied(false), 2000); }
   }
   async function del() {
     if (!program || !window.confirm(`Programm «${program.name}» löschen? Zuweisungen dazu werden auch gelöscht.`)) return;
@@ -94,8 +87,7 @@ export default function ProgramEditor() {
         </div>
         <div className="row wrap">
           <button className="btn btn-danger" onClick={del}>Löschen</button>
-          <button className="btn btn-secondary" onClick={share}>{copied ? 'Link kopiert ✓' : 'Link teilen'}</button>
-          <Link className="btn btn-primary" to={`/zuweisen?program=${program.id}`}>Zuweisen</Link>
+          <button className="btn btn-primary" onClick={share}>{copied ? 'Link kopiert ✓' : 'Link teilen'}</button>
         </div>
       </header>
 

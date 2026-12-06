@@ -12,7 +12,6 @@ export function TrainerLayout({ theme, toggleTheme }: { theme: string; toggleThe
   const links = [
     { to: '/bibliothek', label: 'Bibliothek', icon: 'library' as const },
     { to: '/programme', label: 'Programme', icon: 'list' as const },
-    { to: '/zuweisen', label: 'Zuweisen', icon: 'send' as const },
     { to: '/team', label: 'Team', icon: 'people' as const }
   ];
   return (
